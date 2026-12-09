@@ -11,7 +11,7 @@ import java.util.List;
  * @author DP classes 
  * @version 2026.10.13
  */
-public class Dock
+public abstract class Dock
 {
     /** The unique identifier of the dock. */
     private String idDock;
@@ -55,7 +55,7 @@ public class Dock
      */
     public String toString()
     {
-        return "Dock: " + this.idDock + ", " + this.chargingSpeed + "wh, " + this.chargingFee + "€, " + this.bikesRecharged.size() + ", " + this.amountCollected + "€";
+        return this.getClass().getSimpleName() + ": " + this.getId() + ", " + this.chargingSpeed + "wh, " + this.chargingFee + "€, " + this.bikesRecharged.size() + ", " + this.amountCollected + "€";
     }    
 
     
@@ -84,7 +84,7 @@ public class Dock
         if (other == this)
             return true;
         
-        if (!(other instanceof Dock)) 
+        if (other == null || getClass() != other.getClass()) 
             return false;
         
         Dock otherD = (Dock) other;
@@ -103,7 +103,7 @@ public class Dock
         
         p = 31 * p + hashIdDock;
         p = 31 * p + Integer.hashCode(chargingSpeed);
-        p = 31 * p + Double.hashCode(chargingFee);
+        p = 31 * p + Float.hashCode(chargingFee);
         
         return p;
     }
@@ -119,15 +119,27 @@ public class Dock
      * @return The cost of the recharge in euros ({@code 0} if the battery was already full).
      */
     public float recharge(ElectricBike bike){
+        if (!isCompatible(bike))
+            return 0;
+        
         int wh = bike.getBatteryCapacity() - bike.getBatteryLevel();
-        float cost = this.chargingFee * wh;
+        float cost = 0;
+        
         if (wh > 0){
+            cost = calculatePrice(wh);
+            
             addBikeRecharged(bike);
             updateAmountCollected(cost);
             bike.setBatteryLevel(bike.getBatteryCapacity());
             bike.setWsCharged(bike.getWsCharged() + wh);
         }
         return cost;
+    }
+    
+    protected abstract boolean isCompatible(ElectricBike bike);
+    
+    protected float calculatePrice(int wh){
+        return this.chargingFee * wh;
     }
     
     /**

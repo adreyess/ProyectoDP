@@ -88,6 +88,14 @@ public class BikeStation
      */
     public void addDock(Dock dock)
     {
+        Iterator<Dock> i = this.docks.iterator();
+        
+        while (i.hasNext()){
+            Dock d = i.next();
+            if(d.equals(dock))
+                return;
+        }
+        
         this.docks.add(dock);
         
         Collections.sort(docks, new ComparatorDocksId());

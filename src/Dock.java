@@ -78,6 +78,36 @@ public class Dock
         return new ArrayList<ElectricBike>(this.bikesRecharged);
     }
     
+    @Override
+    public boolean equals(Object other)
+    {
+        if (other == this)
+            return true;
+        
+        if (!(other instanceof Dock)) 
+            return false;
+        
+        Dock otherD = (Dock) other;
+        return otherD.getId().equals(this.getId()) && otherD.getChargingSpeed() == this.getChargingSpeed() && otherD.getChargingFee() == this.getChargingFee();
+    }
+    
+    @Override
+    public int hashCode(){
+        int p = 17;
+        int hashIdDock;
+        
+        if (idDock != null)
+            hashIdDock = idDock.hashCode();
+        else
+            hashIdDock = 0;
+        
+        p = 31 * p + hashIdDock;
+        p = 31 * p + Integer.hashCode(chargingSpeed);
+        p = 31 * p + Double.hashCode(chargingFee);
+        
+        return p;
+    }
+    
     /**
      * Simulates the charging process of an {@link ElectricBike} in this dock.
      * The number of watt-hours needed is the difference between the capacity and

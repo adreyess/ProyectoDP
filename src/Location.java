@@ -100,9 +100,11 @@ public class Location
     @Override
     public boolean equals(Object other)
     {
-        if (!(other instanceof Location)) {
+        if (this == other)
+            return true;
+        
+        if (!(other instanceof Location)) 
             return false;
-        }
         
         Location otherL = (Location) other;
         return otherL.getX() == this.getX() && otherL.getY() == this.getY();

@@ -144,6 +144,10 @@ public class EBCompany
         this.name = name;
     }
     
+    public void notifyRecharge(ElectricBike b, Dock d){
+        //
+    }
+    
     /**
      * Clears all managed bikes and stations, resetting the company to an empty state.
      */

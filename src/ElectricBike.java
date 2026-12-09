@@ -14,7 +14,7 @@ import java.util.ArrayList;
  * @author DP classes 
  * @version 2026.10.13
  */
-public class ElectricBike 
+public abstract class ElectricBike 
 {
     /** The identifier of the bike. */
     private String idBike;
@@ -42,6 +42,7 @@ public class ElectricBike
     private List<Dock> docks;
     /** The turn in which the bike reached its final destination, or -1 if it has not arrived. */
     private int arrivalSteps;
+    private Dock rechargingDock;
 
     /**
      * Constructor of class ElectricBike.
@@ -70,6 +71,7 @@ public class ElectricBike
            this.chargestCost = 0;
            this.docks = new ArrayList<>();
            this.arrivalSteps = -1;
+           this.rechargingDock = null;
     }
 
     /**
@@ -135,6 +137,14 @@ public class ElectricBike
     public Location getLocation()
     {
         return this.location;    
+    }
+    
+    public Dock getRechargingDock(){
+        return this.rechargingDock;
+    }
+    
+    public void setRechargingDock(Dock d){
+        this.rechargingDock = d;
     }
     
     /**
@@ -291,8 +301,10 @@ public class ElectricBike
     {
         if(!enoughBattery(this.targetLocation))
             calculateRechargingPosition();
-        else
+        else{
             this.rechargingLocation = null;
+            this.rechargingDock = null;
+        }
     }
 
     /**
@@ -365,28 +377,12 @@ public class ElectricBike
      * station to target). If there is no valid station, {@code rechargingLocation}
      * is set to {@code null}.
      */
-    public void calculateRechargingPosition()
-    {
-        Location nearest = null;
-        int cheapest = EBikeDemo.MAX_X + EBikeDemo.MAX_Y; 
-        List<BikeStation> bs = this.company.getAllBikeStations();
-        for (int i = 0; i < this.company.getNumberOfStations(); i++){
-            if (bs.get(i).getLocation().equals(this.location))
-                continue;
-            int d1 = this.location.distance(bs.get(i).getLocation());
-            int d2 = bs.get(i).getLocation().distance(this.targetLocation);
-            if (enoughBattery(bs.get(i).getLocation()) && (d1 + d2) < cheapest){
-                cheapest = d1 + d2;
-                nearest = bs.get(i).getLocation();
-            }
-        }
-        
-        if (nearest == null)
-            this.rechargingLocation = null;
-        else
-            this.rechargingLocation = nearest;      
-    }
+    public abstract void calculateRechargingPosition();
 
+    protected void notifyCompany(Dock d){
+        this.getCompany().notifyRecharge(this, d);
+    }
+    
     /**
      * Gets the number of movement steps from the current location to the final
      * target location, using the Chebyshev distance.
@@ -412,13 +408,14 @@ public class ElectricBike
         if(bs == null)
             return;
             
-        Dock free = bs.getFreeDock();
-        if(free == null)
+        Dock target = this.rechargingDock;
+        if(target == null || !this.rechargingDock.isFree())
             return;
         
-        incrementChargesCost(free.recharge(this));
+        incrementChargesCost(target.recharge(this));
         incrementCharges();
-        addDock(free);
+        addDock(target);
+        notifyCompany(target);
         calculateRoute();
     } 
 
@@ -452,31 +449,35 @@ public class ElectricBike
      */
     public void act(int step)
     {
-       Location target = this.targetLocation;
+       Location target;
        
        if (this.rechargingLocation != null)
            target = this.rechargingLocation;
+       else
+           target = this.targetLocation;
            
         if (this.location.equals(target) || !enoughBattery(target)){
            this.idleCount++;
            return;
        }
-       
-       this.location = this.location.nextLocation(target);
-       reduceBatteryLevel();
-       
-       if (this.location.equals(target)){
-           if (rechargingLocation != null){
-               recharge();
-               return;
-           }
-           else{
-               this.arrivalSteps = step;
-               return;
-           }
-       }
     }
 
+    protected boolean moveOneStep(Location l, int step){
+       this.location = this.location.nextLocation(l);
+       reduceBatteryLevel();
+       
+       if (this.location.equals(l)){
+           
+           if (rechargingLocation != null)
+               recharge();
+           else
+               this.arrivalSteps = step;
+           
+           return true;           
+       }
+       return false;
+    }
+    
     /**
      * Records a dock as one of the docks where this bike has recharged. The dock
      * is appended to the end of the list, so the last element is always the most
@@ -509,7 +510,7 @@ public class ElectricBike
     @Override
     public String toString()
     {
-        String s = "ElectricBike: " + this.idBike + ", " + this.batteryCapacity + "wh, " + this.batteryLevel + "wh, " + this.chargesCount + ", " + this.chargestCost + "€, " + this.idleCount + ", " + this.location.toString() + ", ";
+        String s = this.getClass().getSimpleName() + ": " + this.idBike + ", " + this.batteryCapacity + "wh, " + this.batteryLevel + "wh, " + this.chargesCount + ", " + this.chargestCost + "€, " + this.idleCount + ", " + this.location.toString() + ", ";
         if (this.rechargingLocation != null)
             s = s + this.rechargingLocation.toString() + ", ";
         return s + this.targetLocation.toString();
@@ -521,7 +522,7 @@ public class ElectricBike
      */
     public String toStringArrival()
     {
-        return "ElectricBike: " + this.idBike + " at target destination ********";
+        return this.getClass().getSimpleName() + ": " + this.idBike + " at target destination ********";
     }
     
     /**
@@ -532,7 +533,7 @@ public class ElectricBike
      */
     public String toStringFinal()
     {
-        return "ElectricBike: " + this.idBike + ", " + this.batteryCapacity + "wh, " + this.batteryLevel + "wh, " + this.chargesCount + ", " + this.chargestCost + "€, " + this.idleCount + ", " + this.location.toString() + ", " + this.targetLocation.toString();
+        return this.getClass().getSimpleName() + ": " + this.idBike + ", " + this.batteryCapacity + "wh, " + this.batteryLevel + "wh, " + this.chargesCount + ", " + this.chargestCost + "€, " + this.idleCount + ", " + this.location.toString() + ", " + this.targetLocation.toString();
     }
     
     /**
@@ -545,6 +546,6 @@ public class ElectricBike
      */
     public String toStringRecharge(String dockId, int ws, float cost)
     {
-        return "ElectricBike: " + this.idBike + " recharges: " + ws + "wh at dock: " + dockId + " with cost: " + cost + "€ ********";
+        return this.getClass().getSimpleName() + ": " + this.idBike + " recharges: " + ws + "wh at dock: " + dockId + " with cost: " + cost + "€ ********";
     } 
 }
